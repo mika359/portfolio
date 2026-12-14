@@ -5,6 +5,7 @@ import Providers from "@/components/Providers";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import StarField from "@/components/StarField";
+import SeasonDecor from "@/components/christmas/SeasonDecor";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <StarField />
+          <SeasonDecor />
           <Navbar />
           <main id="main" className="relative z-10 flex-1">
             {children}

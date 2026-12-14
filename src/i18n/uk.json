@@ -8,6 +8,10 @@
     "toLight": "Увімкнути світлу тему",
     "toDark": "Увімкнути темну тему"
   },
+  "christmas": {
+    "greeting": "Щасливого Різдва",
+    "blueColors": "Блакитні кольори"
+  },
   "hero": {
     "prompt": "whoami",
     "greeting": "Привіт, я",

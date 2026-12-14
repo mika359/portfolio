@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import SnowCap from "./christmas/SnowCap";
 
 export default function About() {
   const { t, list } = useI18n();
@@ -13,7 +14,8 @@ export default function About() {
           <p className="eyebrow">{t("about.eyebrow")}</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t("about.title")}</h2>
 
-          <div className="card mt-6 overflow-hidden !transform-none">
+          <div className="card relative mt-6 !transform-none">
+            <SnowCap />
             <div className="flex items-center gap-2 border-b border-line px-4 py-3">
               <span className="h-3 w-3 rounded-full bg-accent/80" />
               <span className="h-3 w-3 rounded-full bg-accent/50" />
@@ -47,7 +49,8 @@ export default function About() {
 
         <ul className="grid content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {highlights.map((h) => (
-            <li key={h.label} className="card flex items-center gap-4 p-5">
+            <li key={h.label} className="card relative flex items-center gap-4 p-5">
+              <SnowCap />
               <span className="min-w-14 font-mono text-3xl font-bold text-accent glow-text">{h.value}</span>
               <span className="text-sm text-muted">{h.label}</span>
             </li>

@@ -8,6 +8,10 @@
     "toLight": "Switch to light mode",
     "toDark": "Switch to dark mode"
   },
+  "christmas": {
+    "greeting": "Merry Christmas",
+    "blueColors": "Blue colors"
+  },
   "hero": {
     "prompt": "whoami",
     "greeting": "Hi, I'm",

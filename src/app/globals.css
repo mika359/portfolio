@@ -13,6 +13,12 @@
   --accent-ink: #02060d;
   --border: rgba(95, 212, 255, 0.18);
   --glow: rgba(34, 184, 255, 0.35);
+  /* snow lying on the cards (christmas/SnowCap.tsx) */
+  --snow-top: #ffffff;
+  --snow-bottom: #bcd9f6;
+  --snow-shade: rgba(30, 105, 170, 0.5);
+  --snow-line: rgba(255, 255, 255, 0.55);
+  --snow-glint: #9fd2ff;
   color-scheme: dark;
 }
 
@@ -27,6 +33,11 @@
   --accent-ink: #ffffff;
   --border: rgba(11, 58, 107, 0.2);
   --glow: rgba(11, 95, 168, 0.22);
+  --snow-top: #ffffff;
+  --snow-bottom: #bdd6f5;
+  --snow-shade: rgba(45, 90, 150, 0.42);
+  --snow-line: #7ea4d4;
+  --snow-glint: #6aa6e2;
   color-scheme: light;
 }
 

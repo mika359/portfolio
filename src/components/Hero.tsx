@@ -6,6 +6,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import LionCanvas from "./LionCanvas";
 import BrandName from "./BrandName";
 import LionControls from "./LionControls";
+import ChristmasCanvas from "./christmas/ChristmasCanvas";
+import { CHRISTMAS, setChristmasColors, useChristmasColors } from "@/lib/season";
 
 function subscribeReduced(cb: () => void) {
   const mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -48,10 +50,11 @@ function useTypewriter(phrases: string[]) {
 export default function Hero() {
   const { t, list } = useI18n();
   const role = useTypewriter(list<string>("hero.roles"));
+  const colors = useChristmasColors();
 
   return (
     <section className="relative flex min-h-[calc(100svh-4rem)] overflow-hidden" aria-labelledby="hero-title">
-      {/* soft glow behind the lion */}
+      {/* soft glow behind the lion / the tree */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -62,9 +65,12 @@ export default function Hero() {
           WebkitMaskImage: "linear-gradient(to bottom, #000 60%, transparent 100%)",
         }}
       />
-      <LionCanvas />
+      {CHRISTMAS ? <ChristmasCanvas colors={colors} /> : <LionCanvas />}
 
-      <div className="container-x relative z-10 px-5 pt-10 pb-[52vw] min-[700px]:pb-0 sm:pt-16 lg:pt-20">
+      {/* on phones the drawing sits below the text; the tree is taller than the lion */}
+      <div
+        className={`container-x relative z-10 px-5 pt-10 min-[700px]:pb-0 sm:pt-16 lg:pt-20 ${CHRISTMAS ? "pb-[100vw] [@media(max-height:760px)_and_(min-width:700px)]:pt-10" : "pb-[52vw]"}`}
+      >
         <div data-lion-avoid className="flex w-fit max-w-full flex-col">
         <p className="fade-up font-mono text-sm text-muted" style={{ animationDelay: "0.05s" }}>
           <span className="text-accent">$</span> {t("hero.prompt")}
@@ -101,10 +107,35 @@ export default function Hero() {
           <Link href="/cv" className="btn btn-ghost">
             {t("hero.ctaCv")}
           </Link>
+          {CHRISTMAS && (
+            <button
+              type="button"
+              className={`btn btn-ghost ${colors === "blue" ? "bg-accent/15!" : ""}`}
+              aria-pressed={colors === "blue"}
+              aria-label={t("christmas.blueColors")}
+              title={t("christmas.blueColors")}
+              onClick={() => setChristmasColors(colors === "blue" ? "festive" : "blue")}
+            >
+              <span aria-hidden="true">❄</span>
+            </button>
+          )}
         </div>
-        <div className="fade-up mt-3" style={{ animationDelay: "0.7s" }}>
-          <LionControls />
-        </div>
+        {CHRISTMAS ? (
+          <>
+            {/* space for the greeting that is drawn on the canvas */}
+            <div
+              data-xmas-greeting
+              aria-hidden="true"
+              // on low screens the greeting gets less room and is drawn on one line
+              className="mt-5 h-[clamp(5rem,27vw,9rem)] w-[36rem] max-w-full min-[700px]:h-[clamp(6rem,21vh,12rem)] [@media(max-height:760px)_and_(min-width:700px)]:mt-3 [@media(max-height:760px)_and_(min-width:700px)]:h-24"
+            />
+            <p className="sr-only">{t("christmas.greeting")}</p>
+          </>
+        ) : (
+          <div className="fade-up mt-3" style={{ animationDelay: "0.7s" }}>
+            <LionControls />
+          </div>
+        )}
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import SnowCap from "./christmas/SnowCap";
 
 interface Item {
   period: string;
@@ -26,7 +27,8 @@ export default function Education() {
                 aria-hidden="true"
                 className="absolute -left-[1.95rem] top-6 h-3 w-3 rounded-full bg-accent shadow-[0_0_14px_var(--glow)] sm:-left-[2.45rem]"
               />
-              <article className="card p-5 sm:p-6">
+              <article className="card relative p-5 sm:p-6">
+                <SnowCap />
                 <p className="font-mono text-xs uppercase tracking-widest text-accent">{it.period}</p>
                 <h3 className="mt-1 text-lg font-semibold">{it.title}</h3>
                 <p className="font-mono text-sm text-muted">{it.place}</p>

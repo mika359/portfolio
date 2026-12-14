@@ -4,6 +4,8 @@ Personal portfolio of Mykhaylo Levytskyy, Information Technology graduate focuse
 
 The hero shows a lion drawn with 0s, 1s and symbols on a canvas. It lies at its resting place, follows the mouse with its head and yawns, or walks across the screen on request.
 
+During the holidays the hero shows a Christmas scene made of characters instead (tree, sleigh and a greeting in the chosen language). Snow falls over the whole site, the moon stays on every page and snow settles on the cards. To bring the lion back and remove the decorations, set `CHRISTMAS` to `false` in `src/lib/season.ts`.
+
 ## Features
 
 - Three languages (English, Portuguese, Ukrainian), picked from the saved choice or the browser language.
@@ -29,10 +31,10 @@ npm run lint
 
 ```
 src/app/          pages (/, /projects, /cv) and global styles
-src/components/   UI components, including LionCanvas
+src/components/   UI components, including LionCanvas and the Christmas scene (christmas/)
 src/data/         projects, skills and CV content
 src/i18n/         translations (en, pt, uk) and the language provider
-src/lib/          theme and lion mode helpers
+src/lib/          theme, lion mode and season helpers
 public/lion/      lion pose maps used by the canvas
 public/downloads/ original CV PDFs
 scripts/          asset build scripts

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "@/i18n/I18nProvider";
+import SnowCap from "./christmas/SnowCap";
 
 const EMAIL = "mailto:mykhaylo359@gmail.com";
 const LINKS = [
@@ -15,7 +16,8 @@ export default function Contact() {
   return (
     <section id="contact" className="section">
       <div className="container-x">
-        <div className="card relative overflow-hidden p-8 text-center sm:p-12 !transform-none">
+        <div className="card relative p-8 text-center sm:p-12 !transform-none">
+          <SnowCap />
           <p className="eyebrow">{t("contact.eyebrow")}</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t("contact.title")}</h2>
           <p className="mx-auto mt-4 max-w-xl text-muted">{t("contact.text")}</p>

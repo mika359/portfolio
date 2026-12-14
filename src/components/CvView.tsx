@@ -3,10 +3,12 @@
 import { useI18n } from "@/i18n/I18nProvider";
 import { cv, CV_PUBLIC, type CvBlock, type CvLang } from "@/data/cv";
 import BrandName from "./BrandName";
+import SnowCap from "./christmas/SnowCap";
 
 function Block({ block }: { block: CvBlock }) {
   return (
-    <section className="card p-5 !transform-none sm:p-6" aria-labelledby={`cv-${block.title}`}>
+    <section className="card relative p-5 !transform-none sm:p-6" aria-labelledby={`cv-${block.title}`}>
+      <SnowCap />
       <h2 id={`cv-${block.title}`} className="font-mono text-sm font-semibold text-accent">
         <span className="text-muted">./</span>
         {block.title}
@@ -89,7 +91,8 @@ export default function CvView() {
         </header>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_19rem] lg:items-start">
-          <aside className="card order-first p-5 !transform-none lg:sticky lg:top-24 lg:order-last">
+          <aside className="card relative order-first p-5 !transform-none lg:sticky lg:top-24 lg:order-last">
+            <SnowCap />
             <p className="inline-flex rounded-md border border-accent/60 bg-accent/10 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-widest text-accent">
               {version}
             </p>

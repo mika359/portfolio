@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { projects } from "@/data/projects";
+import SnowCap from "./christmas/SnowCap";
 
 type Filter = "all" | "security" | "dev";
 
@@ -47,7 +48,8 @@ export default function ProjectsView() {
         ) : (
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((p) => (
-              <li key={p.id} className="card flex min-h-52 flex-col p-6">
+              <li key={p.id} className="card relative flex min-h-52 flex-col p-6">
+                <SnowCap />
                 <p className="font-mono text-xs uppercase tracking-widest text-accent">
                   {p.category === "security" ? t("projects.filterSecurity") : t("projects.filterDev")}
                 </p>
