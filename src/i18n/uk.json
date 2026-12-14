@@ -13,7 +13,6 @@
     "blueColors": "Блакитні кольори"
   },
   "hero": {
-    "prompt": "whoami",
     "greeting": "Привіт, я",
     "name": "Михайло",
     "surname": "Левицький",

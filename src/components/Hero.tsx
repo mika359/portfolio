@@ -67,18 +67,15 @@ export default function Hero() {
       />
       {CHRISTMAS ? <ChristmasCanvas colors={colors} /> : <LionCanvas />}
 
-      {/* on phones the drawing sits below the text; the tree is taller than the lion */}
+      {/* on phones the drawing sits below the text; the tree is taller than the lion.
+          At Christmas the text starts lower, to leave the sky to the sleigh. */}
       <div
-        className={`container-x relative z-10 px-5 pt-10 min-[700px]:pb-0 sm:pt-16 lg:pt-20 ${CHRISTMAS ? "pb-[100vw] [@media(max-height:760px)_and_(min-width:700px)]:pt-10" : "pb-[52vw]"}`}
+        className={`container-x relative z-10 px-5 min-[700px]:pb-0 ${CHRISTMAS ? "pt-[4.5rem] pb-[100vw] sm:pt-24 lg:pt-28 [@media(max-height:760px)_and_(min-width:700px)]:pt-[4.5rem]" : "pt-10 pb-[52vw] sm:pt-16 lg:pt-20"}`}
       >
         <div data-lion-avoid className="flex w-fit max-w-full flex-col">
-        <p className="fade-up font-mono text-sm text-muted" style={{ animationDelay: "0.05s" }}>
-          <span className="text-accent">$</span> {t("hero.prompt")}
-        </p>
-
         <h1
           id="hero-title"
-          className="fade-up mt-3 text-4xl font-bold leading-tight tracking-tight sm:text-6xl lg:text-7xl"
+          className="fade-up text-4xl font-bold leading-tight tracking-tight sm:text-6xl lg:text-7xl"
           style={{ animationDelay: "0.15s" }}
         >
           <span className="block text-xl font-medium text-muted sm:text-2xl">{t("hero.greeting")}</span>

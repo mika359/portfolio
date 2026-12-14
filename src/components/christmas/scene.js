@@ -11,6 +11,8 @@
  * The moon and the falling snow are not drawn here: they cover the whole site
  * (SiteMoon.tsx, SiteSnow.tsx).
  *
+ * A click on the sleigh drops Santa into the chimney; he jumps back on a later pass.
+ *
  * Static parts are turned into characters once and cached; each frame only composes the
  * cached images, which keeps the animation light.
  */
@@ -21,6 +23,14 @@ import { createGreeting } from "./greeting";
 
 const FLIGHT_SECONDS = 16; // seconds for the sleigh to cross the screen
 const FLIGHT_PAUSE = 2.5; // pause before the next pass
+
+// Santa after a click on the sleigh, in seconds
+const FALL = 1.5; // from the seat into the chimney
+const STUCK = 1.6; // legs kicking out of the chimney
+const SINK = 0.45; // slides down
+const WAIT = 1; // shortest stay in the house
+const JUMP = 1.1; // back into the sleigh
+const HURRY = 2.3; // the reindeer speed up while the sleigh is empty
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -56,7 +66,15 @@ export function createChristmasScene(canvas, options = {}) {
   let visible = true;
   let alive = true;
 
-  const santa = { x: null, pass: 0 };
+  const santa = { x: null, pass: 0 }; // the sleigh on its way across the screen
+  // phase: riding, falling, stuck, sinking, inside, jumping
+  const fall = { phase: "riding", age: 0, from: { x: 0, y: 0 } };
+  let sleighAt = null; // where the sleigh was drawn last
+  let hurry = 1;
+  let flash = 0; // the windows light up when Santa drops in
+  let puffs = [];
+  let follow = null; // page scroll made to show the landing
+  let pointer = null;
   let trail = [];
   let smoke = [];
   let glints = [];
@@ -215,6 +233,8 @@ export function createChristmasScene(canvas, options = {}) {
     s.deer = Array.from({ length: 6 }, (_, i) =>
       sprite(0, 0, deerW, deerH, (c, a, b) => Art.reindeer(c, a, b, i / 6), flyer));
     s.sleigh = sprite(0, 0, 156 * k, 92 * k, Art.sleigh, flyer);
+    s.sleighEmpty = sprite(0, 0, 156 * k, 92 * k, (c, a, b) => Art.sleigh(c, a, b, false), flyer);
+    s.santa = [0, 1].map((pose) => sprite(0, 0, 58 * k, 80 * k, (c, a, b) => Art.santa(c, a, b, pose), flyer));
     s.deerOff = [0, 1, 2, 3].map((i) => (78 + 56 + i * 82) * k);
     s.teamLen = s.deerOff[3] + deerW / 2 + s.sleigh.w / 2;
     s.flightY = small ? 52 * dpr : Math.max(H * 0.105, s.sleigh.h * 0.72);
@@ -236,6 +256,7 @@ export function createChristmasScene(canvas, options = {}) {
     trail = [];
     smoke = [];
     glints = [];
+    puffs = [];
     stats.buildMs = performance.now() - started;
   }
 
@@ -245,7 +266,7 @@ export function createChristmasScene(canvas, options = {}) {
     shimmerSprite(S.gifts, 0.01);
     shimmerSprite(S.snowman, 0.012);
     shimmerSprite(S.house, 0.008);
-    shimmerSprite(S.sleigh, 0.04);
+    shimmerSprite(fall.phase === "riding" ? S.sleigh : S.sleighEmpty, 0.04);
     for (const f of S.firs) shimmerSprite(f, 0.01);
     shimmerSprite(S.ground, 0.004);
   }
@@ -286,7 +307,8 @@ export function createChristmasScene(canvas, options = {}) {
 
   /* ---------- sleigh ---------- */
   function flight(dt) {
-    const speed = (W + S.teamLen) / FLIGHT_SECONDS;
+    hurry += ((fall.phase === "riding" ? 1 : HURRY) - hurry) * Math.min(1, dt * 3);
+    const speed = ((W + S.teamLen) / FLIGHT_SECONDS) * hurry;
     santa.x += speed * dt;
     if (santa.x - S.sleigh.w / 2 > W + 20 * dpr) {
       santa.x = -S.teamLen - speed * FLIGHT_PAUSE;
@@ -337,8 +359,10 @@ export function createChristmasScene(canvas, options = {}) {
       ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h / 2);
       ctx.restore();
     };
-    blit(sl, S.sleigh);
+    blit(sl, fall.phase === "riding" ? S.sleigh : S.sleighEmpty);
     for (const m of team) blit(m, m.sp);
+    sleighAt = { x: sl.x, y: sl.y };
+    const seat = toWorld(sl, S.sleigh, S.sleigh.meta.seat);
 
     // red nose of the lead reindeer
     const lead = team[team.length - 1];
@@ -377,12 +401,175 @@ export function createChristmasScene(canvas, options = {}) {
       p.y += p.vy * dt;
       text(p.g, p.x, p.y, p.size, p.white ? white : gold, (p.life / p.max) * 0.9);
     }
+    return { seat, speed };
   }
+
+  /* ---------- Santa falls into the chimney and jumps back ---------- */
+  const mouth = () => ({ x: S.house.x + S.house.meta.chimney.x, y: S.house.y + S.house.h * 0.145 });
+
+  /** Santa on his own. Whatever is below clipY is inside the chimney. */
+  function figure(x, y, angle, pose, clipY) {
+    const sp = S.santa[pose];
+    ctx.save();
+    if (clipY !== undefined) {
+      ctx.beginPath();
+      ctx.rect(0, 0, W, clipY);
+      ctx.clip();
+    }
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h / 2);
+    ctx.restore();
+  }
+
+  // the middle of Santa when he is head first in the chimney
+  const stuckY = () => mouth().y - S.santa[0].h * 0.08;
+
+  /** Drawn with the house, so whatever stands in front of the cottage also hides the legs. */
+  function santaInChimney() {
+    const { phase, age } = fall;
+    if (phase !== "stuck" && phase !== "sinking") return;
+    const m = mouth();
+    const down = phase === "sinking" ? (age / SINK) * S.santa[0].h * 0.55 : 0;
+    const kick = phase === "stuck" ? age : 0;
+    figure(m.x, stuckY() + down, Math.PI + Math.sin(kick * 13) * 0.14, Math.floor(kick / 0.14) % 2, m.y);
+  }
+
+  /** In the air, in front of everything. */
+  function santaInAir(seat) {
+    const { phase, age, from } = fall;
+    if (phase !== "falling" && phase !== "jumping") return;
+    const m = mouth();
+    const k = S.k;
+    const lerp = (a, b, u) => a + (b - a) * u;
+    if (phase === "falling") {
+      const u = clamp(age / FALL, 0, 1);
+      const x0 = from.x * W;
+      const y0 = from.y * H;
+      const turn = m.x >= x0 ? 1 : -1;
+      // a hop out of the sleigh, then faster and faster, ending upside down
+      const y = lerp(y0, stuckY(), u * u) - 50 * k * 4 * u * (1 - u);
+      figure(lerp(x0, m.x, u), y, turn * u * 3 * Math.PI, Math.floor(age / 0.16) % 2, u > 0.85 ? m.y : undefined);
+    } else {
+      const u = clamp(age / JUMP, 0, 1);
+      const lift = Math.min(m.y, seat.y) - 90 * k;
+      const x = lerp(lerp(m.x, (m.x + seat.x) / 2, u), lerp((m.x + seat.x) / 2, seat.x, u), u);
+      const y = lerp(lerp(m.y, lift, u), lerp(lift, seat.y, u), u);
+      figure(x, y, Math.sin(u * Math.PI) * 0.45 * (seat.x >= m.x ? 1 : -1), Math.floor(age / 0.18) % 2, u < 0.15 ? m.y : undefined);
+    }
+  }
+
+  /** A cloud of soot and snow out of the chimney. */
+  function burst() {
+    const m = mouth();
+    const k = S.k;
+    for (let i = 0; i < 26; i++) {
+      const life = rand(0.6, 1.4);
+      puffs.push({
+        x: m.x + rand(-9, 9) * k, y: m.y,
+        vx: rand(-70, 70) * k, vy: -rand(25, 120) * k,
+        life, max: life, g: pick("@#%*oO°"), size: rand(9, 18) * k, tone: (Math.random() * 3) | 0,
+      });
+    }
+  }
+  function soot(dt) {
+    const colorsOf = theme === "dark" ? ["#aab6c8", "#e4eefb", "#6f7a8c"] : ["#3f4b5e", "#6c84a3", "#55607a"];
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        puffs.splice(i, 1);
+        continue;
+      }
+      p.vy += 110 * S.k * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      text(p.g, p.x, p.y, p.size, colorsOf[p.tone], (p.life / p.max) * 0.9);
+    }
+  }
+
+  const setPhase = (phase) => {
+    fall.phase = phase;
+    fall.age = 0;
+  };
+
+  // on a phone the cottage is below the first screen, so the page goes down with Santa
+  function followDown() {
+    const y = canvas.getBoundingClientRect().top + mouth().y / dpr;
+    if (y < innerHeight - 60) return;
+    const from = scrollY;
+    const to = Math.min(from + y - innerHeight * 0.6, document.documentElement.scrollHeight - innerHeight);
+    scrollTo({ top: to, behavior: "smooth" });
+    follow = { from, to };
+  }
+  // and back up with him, unless the visitor has scrolled in the meantime
+  function followBack() {
+    if (follow && Math.abs(scrollY - follow.to) < 12) scrollTo({ top: follow.from, behavior: "smooth" });
+    follow = null;
+  }
+
+  function stepFall(dt, seat, speed) {
+    flash = Math.max(0, flash - dt / 2);
+    if (fall.phase === "riding") return;
+    fall.age += dt;
+    const { phase, age } = fall;
+    if (phase === "falling" && age >= FALL) setPhase("stuck");
+    else if (phase === "stuck" && age >= STUCK) setPhase("sinking");
+    else if (phase === "sinking" && age >= SINK) {
+      setPhase("inside");
+      burst();
+      flash = 1;
+    } else if (phase === "inside" && age >= WAIT) {
+      // jump early enough to meet the sleigh just past the chimney
+      const lead = seat.x - mouth().x;
+      if (lead >= -speed * JUMP * 0.8 && lead <= speed * JUMP * 0.2) {
+        setPhase("jumping");
+        burst();
+        followBack();
+      }
+    } else if (phase === "jumping" && age >= JUMP) setPhase("riding");
+  }
+
+  /** Is this pointer over the sleigh, so that a click drops Santa? */
+  function onSleigh({ x, y, target }) {
+    if (reduced || !S || !sleighAt || fall.phase !== "riding") return false;
+    if (target instanceof Element && target.closest("a, button, input, summary, label")) return false;
+    if (sleighAt.x < 0 || sleighAt.x > W) return false;
+    const r = canvas.getBoundingClientRect();
+    // at least 44 x 44 CSS px for a finger
+    const halfW = Math.max(S.sleigh.w * 0.55, 22 * dpr);
+    const halfH = Math.max(S.sleigh.h * 0.55, 22 * dpr);
+    return Math.abs((x - r.left) * dpr - sleighAt.x) < halfW && Math.abs((y - r.top) * dpr - sleighAt.y) < halfH;
+  }
+  const at = (e) => ({ x: e.clientX, y: e.clientY, target: e.target });
+  // the sleigh moves under a resting mouse, so this also runs with every frame
+  const showCursor = () => {
+    const value = pointer && onSleigh(pointer) ? "pointer" : "";
+    if (host.style.cursor !== value) host.style.cursor = value;
+  };
+  const onClick = (e) => {
+    if (!onSleigh(at(e))) return;
+    const sp = S.sleigh;
+    // kept as a share of the scene, so a resize during the fall does no harm
+    fall.from = { x: (sleighAt.x + sp.meta.seat.x - sp.w / 2) / W, y: (sleighAt.y + sp.meta.seat.y - sp.h / 2) / H };
+    setPhase("falling");
+    showCursor();
+    followDown();
+  };
+  const onMove = (e) => {
+    pointer = e.pointerType === "mouse" ? at(e) : null;
+    showCursor();
+  };
+  const onLeave = () => {
+    pointer = null;
+    showCursor();
+  };
 
   /* ---------- smoke, lights, star ---------- */
   function chimney(dt) {
     const h = S.house;
-    if (!reduced) {
+    // no smoke while Santa is in the way
+    if (!reduced && fall.phase !== "stuck" && fall.phase !== "sinking") {
       smokeAcc += dt;
       if (smokeAcc > 0.34) {
         smokeAcc = 0;
@@ -578,7 +765,7 @@ export function createChristmasScene(canvas, options = {}) {
     ctx.globalAlpha = theme === "light" ? 0.24 : colors === "blue" ? 0.75 : 1;
     put(S.far);
     ctx.globalAlpha = 1;
-    flight(dt);
+    const { seat, speed } = flight(dt);
 
     ctx.globalAlpha = theme === "dark" ? 0.7 : 0.6;
     S.firs.forEach((f) => drawSway(f, f.h * 0.012, 1.1, f.phase));
@@ -589,8 +776,10 @@ export function createChristmasScene(canvas, options = {}) {
     house.meta.windows.forEach((w, i) => {
       const flicker = 0.34 + 0.07 * Math.sin(t * 7 + i * 3) * Math.sin(t * 2.9 + i);
       glow(S.glow.gold, house.x + w.x, house.y + w.y, w.r * 1.5, flicker);
+      if (flash > 0) glow(S.glow.gold, house.x + w.x, house.y + w.y, w.r * 2.6, flash * (0.55 + 0.45 * Math.sin(t * 17 + i * 2)));
     });
     chimney(dt);
+    santaInChimney();
     S.fences.forEach(put);
     drawGreeting(still, "backdrop");
     fenceLights();
@@ -610,6 +799,11 @@ export function createChristmasScene(canvas, options = {}) {
     put(S.gifts);
     glow(S.glow.gold, lx, S.ground.y + S.ground.h * 0.35, lamp.h * 0.24, 0.16);
     drawGreeting(still, "draw");
+
+    santaInAir(seat);
+    soot(dt);
+    stepFall(dt, seat, speed);
+    showCursor();
 
     stats.frameMs = stats.frameMs * 0.95 + (performance.now() - started) * 0.05;
   }
@@ -653,6 +847,10 @@ export function createChristmasScene(canvas, options = {}) {
       visible = e.isIntersecting;
     });
     io.observe(host);
+    // the canvas lets the mouse through, so the clicks are taken from the section
+    host.addEventListener("click", onClick);
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", onLeave);
     last = performance.now();
     if (!reduced) raf = requestAnimationFrame(loop);
   };
@@ -689,6 +887,10 @@ export function createChristmasScene(canvas, options = {}) {
       cancelAnimationFrame(raf);
       if (ro) ro.disconnect();
       if (io) io.disconnect();
+      host.removeEventListener("click", onClick);
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      host.style.cursor = "";
     },
   };
 }

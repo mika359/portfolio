@@ -13,7 +13,6 @@
     "blueColors": "Cores azuis"
   },
   "hero": {
-    "prompt": "whoami",
     "greeting": "Olá, eu sou o",
     "name": "Mykhaylo",
     "surname": "Levytskyy",

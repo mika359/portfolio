@@ -941,8 +941,55 @@ function reindeer(c, w, h, phase) {
   return { nose: { x: 94 * k, y: 24 * (h / 80) }, collar: { x: 66 * k, y: 40 * (h / 80) } };
 }
 
+/* ---------- Santa on his own: falling, stuck in the chimney and jumping back ---------- */
+function santa(c, w, h, pose) {
+  c.save();
+  c.scale(w / 100, h / 140);
+  const hands = pose ? [[9, 76], [91, 76]] : [[13, 40], [87, 40]];
+  const feet = pose ? [[43, 126], [76, 116]] : [[24, 122], [76, 122]];
+
+  // legs and boots
+  [[40, feet[0]], [60, feet[1]]].forEach(([hip, [x, y]]) => {
+    line(c, hip, 94, x, y, "#c3141f", 15);
+    line(c, x, y - 4, x, y + 1, "#ffffff", 16);
+    oval(c, x + (x < 50 ? -3 : 3), y + 8, 11, 7.5, "#3a2418");
+  });
+
+  // arms and mittens
+  [[32, hands[0]], [68, hands[1]]].forEach(([shoulder, [x, y]]) => {
+    line(c, shoulder, 66, x, y, "#e3232f", 13);
+    oval(c, x, y, 7.5, 7.5, "#ffffff");
+    oval(c, x + (x < 50 ? -4 : 4), y - 1, 6.5, 6.5, "#2f8a45");
+  });
+
+  // coat and belt
+  oval(c, 50, 78, 24, 27, radial(c, 42, 66, 2, 50, 78, 30, [0, "#ff4a50", 1, "#a30f1f"]));
+  line(c, 50, 62, 50, 104, "#ffffff", 5);
+  line(c, 29, 89, 71, 89, "#2a1a14", 8);
+  c.fillStyle = "#ffd34d";
+  c.fillRect(44, 84, 12, 10);
+
+  // head, beard and hat
+  oval(c, 50, 37, 13, 13, "#f6c49c");
+  oval(c, 50, 52, 17, 13, "#ffffff");
+  oval(c, 44, 46, 8, 4, "#eef6ff");
+  oval(c, 56, 46, 8, 4, "#eef6ff");
+  oval(c, 45, 35, 2.2, 2.6, "#1a2030");
+  oval(c, 55, 35, 2.2, 2.6, "#1a2030");
+  oval(c, 50, 42, 4, 3.4, "#ef8a76");
+  c.fillStyle = "#e3232f";
+  c.beginPath();
+  c.moveTo(35, 27);
+  c.quadraticCurveTo(48, 0, 78, 12);
+  c.quadraticCurveTo(64, 14, 65, 27);
+  c.fill();
+  line(c, 35, 27, 65, 27, "#ffffff", 7);
+  oval(c, 79, 13, 7, 7, "#ffffff");
+  c.restore();
+}
+
 /* ---------- sleigh with Santa (facing right) ---------- */
-function sleigh(c, w, h) {
+function sleigh(c, w, h, rider = true) {
   const k = w / 170;
   const ky = h / 100;
   c.save();
@@ -958,26 +1005,28 @@ function sleigh(c, w, h) {
   line(c, 42, 22, 55, 22, "#ffffff", 3);
 
   // Santa
-  oval(c, 88, 50, 17, 19, radial(c, 82, 40, 2, 88, 50, 21, [0, "#ff4a50", 1, "#a30f1f"]));
-  line(c, 74, 56, 103, 56, "#2a1a14", 5);
-  c.fillStyle = "#ffd34d";
-  c.fillRect(91, 53, 7, 7);
-  oval(c, 93, 26, 9, 9, "#f6c49c");
-  oval(c, 96, 34, 10, 9, "#ffffff");
-  oval(c, 100, 30, 5, 2.6, "#eef6ff");
-  oval(c, 97, 24, 1.6, 1.6, "#1a2030");
-  c.fillStyle = "#e3232f";
-  c.beginPath();
-  c.moveTo(83, 21);
-  c.quadraticCurveTo(92, 3, 103, 20);
-  c.quadraticCurveTo(84, 9, 71, 14);
-  c.quadraticCurveTo(78, 16, 83, 21);
-  c.fill();
-  line(c, 83, 20, 103, 20, "#ffffff", 5);
-  oval(c, 70, 14, 5, 5, "#ffffff");
-  line(c, 96, 43, 118, 47, "#e3232f", 8);
-  line(c, 114, 46.5, 116, 46.8, "#ffffff", 9);
-  oval(c, 122, 48, 4.5, 4, "#3a2418");
+  if (rider) {
+    oval(c, 88, 50, 17, 19, radial(c, 82, 40, 2, 88, 50, 21, [0, "#ff4a50", 1, "#a30f1f"]));
+    line(c, 74, 56, 103, 56, "#2a1a14", 5);
+    c.fillStyle = "#ffd34d";
+    c.fillRect(91, 53, 7, 7);
+    oval(c, 93, 26, 9, 9, "#f6c49c");
+    oval(c, 96, 34, 10, 9, "#ffffff");
+    oval(c, 100, 30, 5, 2.6, "#eef6ff");
+    oval(c, 97, 24, 1.6, 1.6, "#1a2030");
+    c.fillStyle = "#e3232f";
+    c.beginPath();
+    c.moveTo(83, 21);
+    c.quadraticCurveTo(92, 3, 103, 20);
+    c.quadraticCurveTo(84, 9, 71, 14);
+    c.quadraticCurveTo(78, 16, 83, 21);
+    c.fill();
+    line(c, 83, 20, 103, 20, "#ffffff", 5);
+    oval(c, 70, 14, 5, 5, "#ffffff");
+    line(c, 96, 43, 118, 47, "#e3232f", 8);
+    line(c, 114, 46.5, 116, 46.8, "#ffffff", 9);
+    oval(c, 122, 48, 4.5, 4, "#3a2418");
+  }
 
   // sleigh body
   c.fillStyle = grad(c, 0, 48, 0, 82, [0, "#f2303a", 1, "#8d0b1a"]);
@@ -1012,9 +1061,9 @@ function sleigh(c, w, h) {
   c.quadraticCurveTo(163, 66, 154, 69);
   c.stroke();
   c.restore();
-  return { rein: { x: 123 * k, y: 48 * ky } };
+  return { rein: { x: 123 * k, y: 48 * ky }, seat: { x: 90 * k, y: 40 * ky } };
 }
 
 export const ChristmasArt = {
-  rng, tree, fir, star, gifts, snowman, lamp, house, fence, moon, far, ground, reindeer, sleigh,
+  rng, tree, fir, star, gifts, snowman, lamp, house, fence, moon, far, ground, reindeer, sleigh, santa,
 };

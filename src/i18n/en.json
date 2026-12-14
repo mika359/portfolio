@@ -13,7 +13,6 @@
     "blueColors": "Blue colors"
   },
   "hero": {
-    "prompt": "whoami",
     "greeting": "Hi, I'm",
     "name": "Mykhaylo",
     "surname": "Levytskyy",

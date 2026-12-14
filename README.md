@@ -4,7 +4,7 @@ Personal portfolio of Mykhaylo Levytskyy, Information Technology graduate focuse
 
 The hero shows a lion drawn with 0s, 1s and symbols on a canvas. It lies at its resting place, follows the mouse with its head and yawns, or walks across the screen on request.
 
-During the holidays the hero shows a Christmas scene made of characters instead (tree, sleigh and a greeting in the chosen language). Snow falls over the whole site, the moon stays on every page and snow settles on the cards. To bring the lion back and remove the decorations, set `CHRISTMAS` to `false` in `src/lib/season.ts`.
+During the holidays the hero shows a Christmas scene made of characters instead (tree, sleigh and a greeting in the chosen language). Click the sleigh to drop Santa down the chimney. Snow falls over the whole site, the moon stays on every page and snow settles on the cards. To bring the lion back and remove the decorations, set `CHRISTMAS` to `false` in `src/lib/season.ts`.
 
 ## Features
 
