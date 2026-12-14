@@ -31,15 +31,21 @@ function mix(stops, v) {
 /** Cell colour for the current palette and theme. */
 function tone(r, g, b, colors, theme, kind) {
   const L = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const flyer = kind === "flyer" || kind === "santa";
+  // Santa's face and, without his coat, the rest of him stay skin coloured in both palettes
+  if (kind === "santa" && r > 180 && b > 100 && b < 195 && r - g > 22 && r - g < 80 && g - b > 10 && g - b < 65) {
+    // deeper than drawn: the lift of the night theme would turn it white
+    return theme === "dark" ? [r * 0.82, g * 0.7, b * 0.62] : [r, g * 0.93, b * 0.9];
+  }
   // warm light (bulbs, windows, gold); the reindeer brown must not fall in here
-  const warm = kind === "flyer"
+  const warm = flyer
     ? r > 235 && g > 185 && b < 130
     : r > 220 && g > 125 && b < 150 && r - b > 100;
   const red = r > 105 && r > g * 1.9 && r > b * 1.6;
   if (colors === "blue") {
     if (warm) return theme === "dark" ? [r, g, b] : [r * 0.78, g * 0.56, b * 0.3];
     // Santa stays red in the blue palette too
-    if (red && kind === "flyer") return theme === "dark" ? [r, g, b] : [r * 0.84, g * 0.84, b * 0.88];
+    if (red && flyer) return theme === "dark" ? [r, g, b] : [r * 0.84, g * 0.84, b * 0.88];
     let v = L;
     if (red) v = theme === "dark" ? 0.56 + L * 0.3 : 0.2;
     else if (theme === "dark") v = Math.min(1, L * 1.05);

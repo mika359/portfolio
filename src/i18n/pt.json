@@ -123,7 +123,6 @@
     "contact": "Contacto"
   },
   "footer": {
-    "rights": "Todos os direitos reservados.",
-    "built": "Feito com Next.js, 0s e 1s."
+    "rights": "Todos os direitos reservados."
   }
 }

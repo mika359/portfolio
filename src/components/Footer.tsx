@@ -16,7 +16,6 @@ export default function Footer() {
         <p className="font-mono text-xs text-muted">
           © {new Date().getFullYear()} <span translate="no">mlev</span>. {t("footer.rights")}
         </p>
-        <p className="font-mono text-xs text-muted">{t("footer.built")}</p>
       </div>
     </footer>
   );

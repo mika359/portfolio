@@ -589,23 +589,32 @@ function gift(c, x, y, w, h, color, ribbon, pattern) {
   bow(c, x + w / 2, y - Math.min(w, h) * 0.06, Math.min(w * 0.34, h * 0.42), rhi, "#fff3c4");
 }
 
-function gifts(c, w, h) {
+// x, width, height (as shares of the pile), colour, ribbon, pattern
+const GIFTS = [
+  [0.09, 0.12, 0.5, "green", "gold", null],
+  [0.24, 0.15, 0.62, "red", "gold", "dots"],
+  [0.42, 0.17, 0.72, "red", "white", null],
+  [0.62, 0.15, 0.58, "gold", "red", "stripes"],
+  [0.78, 0.12, 0.52, "white", "blue", "dots"],
+  [0.01, 0.09, 0.32, "gold", "red", "stripes"],
+  [0.18, 0.1, 0.34, "white", "red", null],
+  [0.34, 0.13, 0.4, "green", "white", "dots"],
+  [0.54, 0.16, 0.46, "red", "gold", null],
+  [0.72, 0.1, 0.33, "blue", "gold", "stripes"],
+  [0.88, 0.1, 0.38, "red", "gold", "dots"],
+];
+
+function present(c, i, x, y, w, h) {
+  const [, , , color, ribbon, pattern] = GIFTS[i];
+  gift(c, x, y, w, h, color, ribbon, pattern);
+}
+
+/** The pile under the tree; "only" keeps the listed presents. */
+function gifts(c, w, h, only) {
   const floor = h * 0.98;
-  const list = [
-    [0.09, 0.12, 0.5, "green", "gold"],
-    [0.24, 0.15, 0.62, "red", "gold"],
-    [0.42, 0.17, 0.72, "red", "white"],
-    [0.62, 0.15, 0.58, "gold", "red"],
-    [0.78, 0.12, 0.52, "white", "blue"],
-    [0.01, 0.09, 0.32, "gold", "red"],
-    [0.18, 0.1, 0.34, "white", "red"],
-    [0.34, 0.13, 0.4, "green", "white"],
-    [0.54, 0.16, 0.46, "red", "gold"],
-    [0.72, 0.1, 0.33, "blue", "gold"],
-    [0.88, 0.1, 0.38, "red", "gold"],
-  ];
-  const patterns = [null, "dots", null, "stripes", "dots", "stripes", null, "dots", null, "stripes", "dots"];
-  list.forEach(([x, gw, gh, color, ribbon], i) => gift(c, x * w, floor - gh * h, gw * w, gh * h, color, ribbon, patterns[i]));
+  GIFTS.forEach(([x, gw, gh], i) => {
+    if (!only || only.includes(i)) present(c, i, x * w, floor - gh * h, gw * w, gh * h);
+  });
 }
 
 /* ---------- snowman ---------- */
@@ -654,7 +663,7 @@ function snowman(c, w, h) {
 }
 
 /* ---------- lamp post with a wreath ---------- */
-function lamp(c, w, h) {
+function lamp(c, w, h, lit = true) {
   const x = w / 2;
   const s = h / 300;
   c.fillStyle = grad(c, x - w * 0.07, 0, x + w * 0.07, 0, [0, "#3c4a66", 0.4, "#93a5c6", 1, "#2e3952"]);
@@ -664,7 +673,7 @@ function lamp(c, w, h) {
   c.fillRect(x - w * 0.16, h * 0.23, w * 0.32, h * 0.022);
   // lantern
   poly(c, [x - w * 0.23, h * 0.09, x + w * 0.23, h * 0.09, x + w * 0.15, h * 0.225, x - w * 0.15, h * 0.225],
-    radial(c, x, h * 0.16, 0, x, h * 0.16, w * 0.3, [0, "#fffbe0", 0.45, "#ffd35a", 1, "#e08f1c"]));
+    radial(c, x, h * 0.16, 0, x, h * 0.16, w * 0.3, lit ? [0, "#fffbe0", 0.45, "#ffd35a", 1, "#e08f1c"] : [0, "#5b6b8c", 0.6, "#34405c", 1, "#222b41"]));
   line(c, x, h * 0.09, x, h * 0.225, "#4a3a20", 3 * s);
   line(c, x - w * 0.23, h * 0.09, x - w * 0.15, h * 0.225, "#6c7ea2", 4 * s);
   line(c, x + w * 0.23, h * 0.09, x + w * 0.15, h * 0.225, "#6c7ea2", 4 * s);
@@ -942,7 +951,41 @@ function reindeer(c, w, h, phase) {
 }
 
 /* ---------- Santa on his own: falling, stuck in the chimney and jumping back ---------- */
-function santa(c, w, h, pose) {
+const SKIN = "#f6c49c";
+
+/** Boxer shorts with red dots, "rw" to each side of x, from y down. */
+function shorts(c, x, y, rw, depth) {
+  poly(c, [x - rw, y, x + rw, y, x + rw * 0.85, y + depth, x + rw * 0.12, y + depth, x, y + depth * 0.55, x - rw * 0.12, y + depth, x - rw * 0.85, y + depth], "#ffffff");
+  [[-0.62, 0.3], [-0.2, 0.22], [0.26, 0.34], [0.66, 0.24], [-0.46, 0.72], [0.5, 0.74], [0.04, 0.5]].forEach(([dx, dy]) =>
+    oval(c, x + dx * rw, y + dy * depth, rw * 0.11, rw * 0.11, "#e3232f"));
+}
+
+/** Santa's coat, open in front, sized for the snowman who ends up in it. */
+function coat(c, w, h) {
+  c.save();
+  c.scale(w / 100, h / 80);
+  const red = "#d81f2b";
+  // sleeves along the twig arms
+  for (const [x0, x1] of [[31, 7], [69, 93]]) {
+    line(c, x0, 30, x1, 16, red, 15);
+    line(c, x1, 16, x1 + (x1 < 50 ? -3 : 3), 14, "#ffffff", 17);
+  }
+  // the two front halves, with the white trim and what is left of the belt
+  for (const side of [-1, 1]) {
+    const px = (d) => 50 + side * d;
+    poly(c, [px(7), 9, px(22), 8, px(31), 30, px(36), 74, px(11), 76], red);
+    line(c, px(7), 10, px(11), 75, "#ffffff", 5.5);
+    line(c, px(11), 75, px(36), 73, "#ffffff", 7);
+    line(c, px(9), 52, px(33), 52, "#2a1a14", 7);
+    oval(c, px(14), 8, 9, 5.5, "#ffffff");
+  }
+  c.fillStyle = "#ffd34d";
+  c.fillRect(55, 47, 9, 10);
+  c.restore();
+}
+
+/* ---------- Santa on his own: the drawing ---------- */
+function santa(c, w, h, pose, bare = false) {
   c.save();
   c.scale(w / 100, h / 140);
   const hands = pose ? [[9, 76], [91, 76]] : [[13, 40], [87, 40]];
@@ -950,27 +993,34 @@ function santa(c, w, h, pose) {
 
   // legs and boots
   [[40, feet[0]], [60, feet[1]]].forEach(([hip, [x, y]]) => {
-    line(c, hip, 94, x, y, "#c3141f", 15);
+    line(c, hip, 94, x, y, bare ? SKIN : "#c3141f", bare ? 11 : 15);
     line(c, x, y - 4, x, y + 1, "#ffffff", 16);
     oval(c, x + (x < 50 ? -3 : 3), y + 8, 11, 7.5, "#3a2418");
   });
 
   // arms and mittens
   [[32, hands[0]], [68, hands[1]]].forEach(([shoulder, [x, y]]) => {
-    line(c, shoulder, 66, x, y, "#e3232f", 13);
+    line(c, shoulder, 66, x, y, bare ? SKIN : "#e3232f", bare ? 10 : 13);
     oval(c, x, y, 7.5, 7.5, "#ffffff");
     oval(c, x + (x < 50 ? -4 : 4), y - 1, 6.5, 6.5, "#2f8a45");
   });
 
-  // coat and belt
-  oval(c, 50, 78, 24, 27, radial(c, 42, 66, 2, 50, 78, 30, [0, "#ff4a50", 1, "#a30f1f"]));
-  line(c, 50, 62, 50, 104, "#ffffff", 5);
-  line(c, 29, 89, 71, 89, "#2a1a14", 8);
-  c.fillStyle = "#ffd34d";
-  c.fillRect(44, 84, 12, 10);
+  if (bare) {
+    // belly and polka dot shorts
+    oval(c, 50, 76, 22, 25, radial(c, 42, 66, 2, 50, 76, 30, [0, "#ffd9b8", 1, "#d9996f"]));
+    oval(c, 50, 82, 2.4, 2.8, "#a86a48");
+    shorts(c, 50, 90, 24, 17);
+  } else {
+    // coat and belt
+    oval(c, 50, 78, 24, 27, radial(c, 42, 66, 2, 50, 78, 30, [0, "#ff4a50", 1, "#a30f1f"]));
+    line(c, 50, 62, 50, 104, "#ffffff", 5);
+    line(c, 29, 89, 71, 89, "#2a1a14", 8);
+    c.fillStyle = "#ffd34d";
+    c.fillRect(44, 84, 12, 10);
+  }
 
   // head, beard and hat
-  oval(c, 50, 37, 13, 13, "#f6c49c");
+  oval(c, 50, 37, 13, 13, SKIN);
   oval(c, 50, 52, 17, 13, "#ffffff");
   oval(c, 44, 46, 8, 4, "#eef6ff");
   oval(c, 56, 46, 8, 4, "#eef6ff");
@@ -1006,11 +1056,18 @@ function sleigh(c, w, h, rider = true) {
 
   // Santa
   if (rider) {
-    oval(c, 88, 50, 17, 19, radial(c, 82, 40, 2, 88, 50, 21, [0, "#ff4a50", 1, "#a30f1f"]));
-    line(c, 74, 56, 103, 56, "#2a1a14", 5);
-    c.fillStyle = "#ffd34d";
-    c.fillRect(91, 53, 7, 7);
-    oval(c, 93, 26, 9, 9, "#f6c49c");
+    const bare = rider === "bare";
+    if (bare) {
+      oval(c, 87, 43, 14, 17, radial(c, 82, 34, 2, 87, 43, 20, [0, "#ffd9b8", 1, "#d9996f"]));
+      oval(c, 92, 47, 1.6, 1.8, "#a86a48");
+      shorts(c, 87, 51, 18, 15);
+    } else {
+      oval(c, 88, 50, 17, 19, radial(c, 82, 40, 2, 88, 50, 21, [0, "#ff4a50", 1, "#a30f1f"]));
+      line(c, 74, 56, 103, 56, "#2a1a14", 5);
+      c.fillStyle = "#ffd34d";
+      c.fillRect(91, 53, 7, 7);
+    }
+    oval(c, 93, 26, 9, 9, SKIN);
     oval(c, 96, 34, 10, 9, "#ffffff");
     oval(c, 100, 30, 5, 2.6, "#eef6ff");
     oval(c, 97, 24, 1.6, 1.6, "#1a2030");
@@ -1023,8 +1080,8 @@ function sleigh(c, w, h, rider = true) {
     c.fill();
     line(c, 83, 20, 103, 20, "#ffffff", 5);
     oval(c, 70, 14, 5, 5, "#ffffff");
-    line(c, 96, 43, 118, 47, "#e3232f", 8);
-    line(c, 114, 46.5, 116, 46.8, "#ffffff", 9);
+    line(c, 96, 43, 118, 47, bare ? SKIN : "#e3232f", 8);
+    if (!bare) line(c, 114, 46.5, 116, 46.8, "#ffffff", 9);
     oval(c, 122, 48, 4.5, 4, "#3a2418");
   }
 
@@ -1065,5 +1122,5 @@ function sleigh(c, w, h, rider = true) {
 }
 
 export const ChristmasArt = {
-  rng, tree, fir, star, gifts, snowman, lamp, house, fence, moon, far, ground, reindeer, sleigh, santa,
+  rng, tree, fir, star, gifts, GIFTS, present, snowman, lamp, house, fence, moon, far, ground, reindeer, sleigh, santa, coat,
 };
